@@ -1,0 +1,90 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Turath SDK",
+  "projectDescription": "JavaScript SDK for accessing turath.io books and Islamic scholarly resources",
+  "theme": "palm",
+  "primaryColor": "#2B5F44",
+  "lightColor": "#4A9B6F",
+  "darkColor": "#1A3D2A",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/books",
+              "concepts/authors",
+              "concepts/pages",
+              "concepts/search"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/error-handling",
+              "guides/pagination",
+              "guides/typescript"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Functions",
+            "pages": [
+              "api/get-author",
+              "api/get-book-file",
+              "api/get-book-info",
+              "api/get-page",
+              "api/search"
+            ]
+          },
+          {
+            "group": "Types",
+            "pages": [
+              "api/types/author-types",
+              "api/types/book-types",
+              "api/types/page-types",
+              "api/types/search-types"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Fetch author biographies and metadata",
+    "Retrieve complete book files and metadata",
+    "Access specific pages with metadata and text",
+    "Search across the catalog with advanced filters",
+    "Full TypeScript support with type definitions"
+  ],
+  "publicApiSurface": [
+    "getAuthor(id: number): Promise<AuthorApiResponse>",
+    "getBookFile(id: number): Promise<BookFileApiResponse>",
+    "getBookInfo(id: number): Promise<BookApiResponse>",
+    "getPage(bookId: number, pageNumber: number): Promise<PageResult>",
+    "search(query: string, options?: SearchOptions): Promise<SearchResults>",
+    "SortField (enum)",
+    "SearchOptions (type)",
+    "SearchResult (type)",
+    "SearchResults (type)",
+    "PageMetadata (type)",
+    "PageResult (type)",
+    "AuthorApiResponse (type)",
+    "BookApiResponse (type)",
+    "BookFileApiResponse (type)"
+  ]
+}
