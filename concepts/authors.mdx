@@ -1,0 +1,140 @@
+---
+title: Authors
+description: Learn how to retrieve and work with author information in the Turath SDK
+---
+
+Authors represent the writers of classical Islamic texts in the Turath corpus. Each author has a unique identifier and biographical information.
+
+## Author structure
+
+The author API returns biographical details:
+
+```typescript
+type AuthorApiResponse = {
+  info: string;  // Biographical information describing the author
+}
+```
+
+<Info>
+Author biographical information typically includes birth/death dates, notable works, scholarly contributions, and historical context.
+</Info>
+
+## Fetching author information
+
+Use `getAuthor()` to retrieve biographical details by author ID:
+
+```typescript
+import { getAuthor } from 'turath-sdk';
+
+const author = await getAuthor(456);
+console.log(author.info); // Full biographical text
+```
+
+### Query parameters
+
+The function accepts an author ID and automatically sets the API version:
+
+```typescript
+type AuthorApiQueryParameters = {
+  id: number;   // Unique identifier of the author
+  ver: number;  // Requested API version (automatically set to 3)
+}
+```
+
+<Note>
+You don't need to specify the API version manually - the SDK handles this automatically.
+</Note>
+
+## Error handling
+
+If an author doesn't exist or their information isn't available, the function throws an error:
+
+```typescript
+try {
+  const author = await getAuthor(999);
+} catch (error) {
+  console.error(error.message); // "Author 999 not found"
+}
+```
+
+<Warning>
+Always validate that `info` is present before using author data. The SDK checks for this and throws if the author isn't found.
+</Warning>
+
+## Connecting authors to books
+
+Author IDs are referenced in book metadata:
+
+```typescript
+import { getBookInfo, getAuthor } from 'turath-sdk';
+
+// Get a book and its author
+const book = await getBookInfo(123);
+const authorId = book.meta.author_id;
+const author = await getAuthor(authorId);
+
+console.log(`${book.meta.name} by ${author.info}`);
+```
+
+### Author page sections
+
+Books include an `author_page_start` field indicating where author-specific content begins:
+
+```typescript
+const book = await getBookInfo(123);
+const authorStartPage = book.meta.author_page_start;
+
+// Fetch the author introduction page
+import { getPage } from 'turath-sdk';
+const authorPage = await getPage(book.meta.id, authorStartPage);
+```
+
+<Tip>
+Use `author_page_start` to create direct links to author biographical sections within books.
+</Tip>
+
+## Example: Author profile
+
+Here's a complete example of building an author profile:
+
+```typescript
+import { getAuthor } from 'turath-sdk';
+
+async function displayAuthorProfile(authorId: number) {
+  try {
+    const author = await getAuthor(authorId);
+    
+    return {
+      id: authorId,
+      biography: author.info,
+      // You could also fetch all books by this author using search
+    };
+  } catch (error) {
+    console.error(`Failed to load author ${authorId}:`, error);
+    return null;
+  }
+}
+
+const profile = await displayAuthorProfile(456);
+```
+
+## Filtering by author in search
+
+You can filter search results to a specific author:
+
+```typescript
+import { search } from 'turath-sdk';
+
+// Find all mentions of a term within an author's works
+const results = await search('الفقه', {
+  author: 456
+});
+
+console.log(`Found ${results.count} matches in this author's works`);
+```
+
+## Related concepts
+
+- [Books](/concepts/books) - Learn about book metadata and structure
+- [Search](/concepts/search) - Filter search results by author
+- [Pages](/concepts/pages) - Access author biographical pages

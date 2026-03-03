@@ -1,0 +1,139 @@
+---
+title: getBookInfo
+description: Fetches book information and indexes by ID
+---
+
+Retrieves book metadata and navigation indexes from the Turath API.
+
+## Function signature
+
+```typescript
+getBookInfo(id: number): Promise<BookApiResponse>
+```
+
+## Parameters
+
+<ParamField path="id" type="number" required>
+  The unique identifier of the book to retrieve.
+</ParamField>
+
+## Returns
+
+<ResponseField name="meta" type="BookMeta">
+  Metadata information about the book.
+
+  <ResponseField name="author_id" type="number">
+    ID of the author.
+  </ResponseField>
+
+  <ResponseField name="author_page_start" type="number">
+    Page where author details start.
+  </ResponseField>
+
+  <ResponseField name="cat_id" type="number">
+    Category ID that the book belongs to.
+  </ResponseField>
+
+  <ResponseField name="date_built" type="number">
+    The date when the book metadata was built, represented as a Unix timestamp.
+  </ResponseField>
+
+  <ResponseField name="id" type="number">
+    Unique identifier for the book.
+  </ResponseField>
+
+  <ResponseField name="info" type="string">
+    Short information about the book.
+  </ResponseField>
+
+  <ResponseField name="info_long" type="string">
+    Additional detailed information about the book (may be empty).
+  </ResponseField>
+
+  <ResponseField name="name" type="string">
+    Name of the book.
+  </ResponseField>
+
+  <ResponseField name="printed" type="number">
+    Indicates the number of times the book has been printed.
+  </ResponseField>
+
+  <ResponseField name="type" type="number">
+    Type of the book (e.g., 5 represents a specific category or classification).
+  </ResponseField>
+
+  <ResponseField name="version" type="string">
+    Version information of the book.
+  </ResponseField>
+</ResponseField>
+
+<ResponseField name="indexes" type="BookIndexes">
+  Indexes of the book.
+
+  <ResponseField name="headings" type="BookHeading[]">
+    Headings present within the book.
+
+    Each heading contains:
+    - `level`: Level of the heading (e.g., 1 for major sections, 3 for smaller subsections)
+    - `page`: Page number where this heading starts
+    - `title`: Title of the heading
+  </ResponseField>
+
+  <ResponseField name="non_author" type="any[]">
+    Additional non-author content (e.g., prefaces, intros). May be empty.
+  </ResponseField>
+
+  <ResponseField name="page_headings" type="Record<number, number[]>">
+    Maps each page to the headings that begin on it.
+  </ResponseField>
+
+  <ResponseField name="page_map" type="string[]">
+    Maps pages to their corresponding volume and page number.
+  </ResponseField>
+
+  <ResponseField name="print_pg_to_pg" type="Record<string, number>">
+    Mapping from volume and print page to actual page number.
+  </ResponseField>
+
+  <ResponseField name="volume_bounds" type="Record<string, [number, number]>">
+    Boundaries for each volume, specified as starting and ending page.
+  </ResponseField>
+
+  <ResponseField name="volumes" type="string[]">
+    Volumes available in the book.
+  </ResponseField>
+</ResponseField>
+
+## Example
+
+```typescript
+import { getBookInfo } from 'turath-sdk';
+
+const book = await getBookInfo(789);
+console.log(book.meta.name);
+console.log(book.meta.info);
+
+// Access book indexes
+console.log(`Volumes: ${book.indexes.volumes.join(', ')}`);
+
+// Navigate headings
+book.indexes.headings.forEach(heading => {
+  console.log(`${'  '.repeat(heading.level - 1)}${heading.title} (p. ${heading.page})`);
+});
+
+// Find heading for a specific page
+const pageNum = 42;
+const headingIndices = book.indexes.page_headings[pageNum] || [];
+const headingsForPage = headingIndices.map(i => book.indexes.headings[i]);
+```
+
+## Implementation details
+
+The function:
+1. Constructs query parameters with the book ID, includes the `indexes` flag, and API version
+2. Calls the `/book` endpoint
+3. Returns the complete book information including metadata and indexes
+
+Note: This function always includes indexes in the response by setting `include: Includes.Indexes`.
+
+Source: `src/api.ts:71`

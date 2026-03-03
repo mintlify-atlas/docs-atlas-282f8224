@@ -1,0 +1,37 @@
+---
+title: Author types
+description: Type definitions for author-related API responses and queries
+---
+
+## AuthorApiResponse
+
+Response payload returned from the `/author` endpoint.
+
+```typescript
+type AuthorApiResponse = {
+  info: string;
+};
+```
+
+<ResponseField name="info" type="string" required>
+  Biographical information describing the author.
+</ResponseField>
+
+## AuthorApiQueryParameters
+
+Query parameters accepted when requesting author information.
+
+```typescript
+type AuthorApiQueryParameters = {
+  id: number;
+  ver: number;
+};
+```
+
+<ResponseField name="id" type="number" required>
+  Unique identifier of the author.
+</ResponseField>
+
+<ResponseField name="ver" type="number" required>
+  Requested API version.
+</ResponseField>

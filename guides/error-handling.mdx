@@ -1,0 +1,313 @@
+---
+title: Error handling
+description: Learn how to handle errors when working with the Turath SDK
+---
+
+The Turath SDK uses typed errors to help you handle different failure scenarios gracefully. This guide covers common error patterns and best practices.
+
+## Error types
+
+The SDK throws two main types of errors:
+
+### HTTP errors
+
+When a network request fails, the SDK throws an `HttpError` with the following properties:
+
+- `status` - The HTTP status code (e.g., 404, 500)
+- `statusText` - The HTTP status message
+- `url` - The full URL that failed
+- `message` - A descriptive error message
+
+### Not found errors
+
+When a requested resource doesn't exist, the SDK throws a standard `Error` with a descriptive message:
+
+- Author not found: `Author {id} not found`
+- Book not found: `Book {id} not found`
+- Page not found: `Book {bookId}, page {pageNumber} not found`
+
+## Handling errors
+
+<Steps>
+
+<Step title="Wrap SDK calls in try-catch blocks">
+
+All SDK methods are async and can throw errors, so always wrap them in try-catch:
+
+```typescript
+import { getAuthor } from '@turath/sdk';
+
+try {
+  const author = await getAuthor(123);
+  console.log(author.info.name);
+} catch (error) {
+  console.error('Failed to fetch author:', error);
+}
+```
+
+</Step>
+
+<Step title="Check for HTTP errors">
+
+Use a type guard to handle HTTP errors specifically:
+
+```typescript
+import { getBookFile } from '@turath/sdk';
+
+const isHttpError = (error: unknown): error is { 
+  status: number; 
+  statusText: string; 
+  url: string 
+} => {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'status' in error &&
+    typeof (error as { status?: unknown }).status === 'number'
+  );
+};
+
+try {
+  const book = await getBookFile(1234);
+} catch (error) {
+  if (isHttpError(error)) {
+    if (error.status === 404) {
+      console.error('Book not found');
+    } else if (error.status === 500) {
+      console.error('Server error');
+    } else {
+      console.error(`Request failed: ${error.statusText}`);
+    }
+  } else {
+    console.error('Unknown error:', error);
+  }
+}
+```
+
+</Step>
+
+<Step title="Handle resource not found errors">
+
+Check the error message to identify not found errors:
+
+```typescript
+import { getPage } from '@turath/sdk';
+
+try {
+  const page = await getPage(123, 45);
+  console.log(page.text);
+} catch (error) {
+  if (error instanceof Error && error.message.includes('not found')) {
+    console.log('The requested page does not exist');
+  } else {
+    console.error('Unexpected error:', error);
+  }
+}
+```
+
+</Step>
+
+</Steps>
+
+## Common error scenarios
+
+### 404 Not found
+
+The most common error occurs when requesting a resource that doesn't exist:
+
+```typescript
+import { getBookFile } from '@turath/sdk';
+
+try {
+  const book = await getBookFile(99999);
+} catch (error) {
+  // Error: Book 99999 not found
+  console.error(error);
+}
+```
+
+<Note>
+The `getBookFile` function specifically catches 404 HTTP errors and converts them to descriptive error messages.
+</Note>
+
+### Network failures
+
+Network issues will throw HTTP errors with the underlying status code:
+
+```typescript
+import { search } from '@turath/sdk';
+
+try {
+  const results = await search('query');
+} catch (error) {
+  if (isHttpError(error)) {
+    console.error(`Network error ${error.status}: ${error.statusText}`);
+    console.error(`Failed URL: ${error.url}`);
+  }
+}
+```
+
+### Invalid parameters
+
+If the API returns an error due to invalid parameters:
+
+```typescript
+import { getPage } from '@turath/sdk';
+
+try {
+  const page = await getPage(123, -1);
+} catch (error) {
+  if (isHttpError(error) && error.status === 400) {
+    console.error('Invalid page number');
+  }
+}
+```
+
+## Best practices
+
+<Tip>
+Always provide user-friendly error messages instead of exposing raw error objects to end users.
+</Tip>
+
+### Create a centralized error handler
+
+```typescript
+type ErrorContext = {
+  operation: string;
+  resourceId?: number;
+};
+
+const handleSdkError = (error: unknown, context: ErrorContext): string => {
+  if (isHttpError(error)) {
+    if (error.status === 404) {
+      return `${context.operation} failed: Resource not found`;
+    } else if (error.status >= 500) {
+      return 'Server error. Please try again later.';
+    } else if (error.status === 429) {
+      return 'Too many requests. Please slow down.';
+    }
+    return `Request failed: ${error.statusText}`;
+  }
+  
+  if (error instanceof Error && error.message.includes('not found')) {
+    return `${context.operation} failed: Resource not found`;
+  }
+  
+  return 'An unexpected error occurred';
+};
+
+// Usage
+try {
+  await getAuthor(123);
+} catch (error) {
+  const message = handleSdkError(error, { 
+    operation: 'Fetch author',
+    resourceId: 123 
+  });
+  console.error(message);
+}
+```
+
+### Retry logic for transient errors
+
+```typescript
+const retry = async <T>(
+  fn: () => Promise<T>,
+  maxAttempts = 3,
+  delay = 1000
+): Promise<T> => {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (attempt === maxAttempts) throw error;
+      
+      if (isHttpError(error) && error.status >= 500) {
+        await new Promise(resolve => setTimeout(resolve, delay * attempt));
+        continue;
+      }
+      
+      throw error;
+    }
+  }
+  throw new Error('Max retries exceeded');
+};
+
+// Usage
+const results = await retry(() => search('Islamic jurisprudence'));
+```
+
+### Graceful degradation
+
+```typescript
+import { getBookInfo, getBookFile } from '@turath/sdk';
+
+const loadBook = async (id: number) => {
+  try {
+    const [info, file] = await Promise.all([
+      getBookInfo(id),
+      getBookFile(id)
+    ]);
+    return { info, file, error: null };
+  } catch (error) {
+    // Try to get at least the book info
+    try {
+      const info = await getBookInfo(id);
+      return { info, file: null, error: 'Could not load book content' };
+    } catch (infoError) {
+      return { info: null, file: null, error: 'Book not available' };
+    }
+  }
+};
+```
+
+<Warning>
+Don't catch and ignore errors silently. Always log errors or provide user feedback, even in production.
+</Warning>
+
+## TypeScript error handling
+
+When using TypeScript, leverage type guards for safer error handling:
+
+```typescript
+import { getAuthor } from '@turath/sdk';
+import type { AuthorApiResponse } from '@turath/sdk';
+
+const fetchAuthorSafely = async (
+  id: number
+): Promise<{ data: AuthorApiResponse | null; error: string | null }> => {
+  try {
+    const data = await getAuthor(id);
+    return { data, error: null };
+  } catch (error) {
+    if (isHttpError(error)) {
+      return { 
+        data: null, 
+        error: `HTTP ${error.status}: ${error.statusText}` 
+      };
+    }
+    if (error instanceof Error) {
+      return { data: null, error: error.message };
+    }
+    return { data: null, error: 'Unknown error occurred' };
+  }
+};
+
+const result = await fetchAuthorSafely(123);
+if (result.error) {
+  console.error(result.error);
+} else {
+  console.log(result.data.info);
+}
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Pagination" icon="arrow-right" href="/guides/pagination">
+    Learn how to handle paginated search results
+  </Card>
+  <Card title="TypeScript usage" icon="code" href="/guides/typescript">
+    Get the most out of TypeScript with the SDK
+  </Card>
+</CardGroup>

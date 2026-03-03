@@ -1,0 +1,76 @@
+---
+title: Installation
+description: Install the Turath SDK in your JavaScript or TypeScript project
+---
+
+## Requirements
+
+Before installing the Turath SDK, ensure your environment meets these requirements:
+
+- **Node.js**: Version 22.0.0 or higher
+- **Package manager**: npm, yarn, pnpm, or bun
+
+<Warning>
+  The Turath SDK requires Node.js 22 or higher. Earlier versions are not supported.
+</Warning>
+
+## Install the package
+
+Choose your preferred package manager and run the corresponding command:
+
+<CodeGroup>
+
+```bash npm
+npm install turath-sdk
+```
+
+```bash yarn
+yarn add turath-sdk
+```
+
+```bash pnpm
+pnpm add turath-sdk
+```
+
+```bash bun
+bun add turath-sdk
+```
+
+</CodeGroup>
+
+## Verify installation
+
+After installation, verify that the SDK is properly installed by importing it in your project:
+
+```javascript
+import { getBookInfo } from 'turath-sdk';
+
+console.log('Turath SDK installed successfully!');
+```
+
+If you don't see any errors, the SDK is ready to use.
+
+## TypeScript support
+
+The Turath SDK is written in TypeScript and includes type definitions out of the box. No additional `@types` packages are needed.
+
+<Tip>
+  TypeScript users get full IntelliSense support and type checking for all SDK methods and return types.
+</Tip>
+
+## ES modules
+
+The SDK is published as an ES module. Make sure your project is configured to support ES modules:
+
+**package.json**
+```json
+{
+  "type": "module"
+}
+```
+
+Or use the `.mjs` extension for your files.
+
+## Next steps
+
+Now that you have the SDK installed, head over to the [quick start guide](/quickstart) to make your first API call.

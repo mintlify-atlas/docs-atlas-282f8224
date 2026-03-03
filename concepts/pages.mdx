@@ -1,0 +1,196 @@
+---
+title: Pages
+description: Learn how to retrieve and work with individual pages from books in the Turath SDK
+---
+
+Pages are the fundamental content units in the Turath SDK. Each page contains text, metadata, and contextual information about its location within a book.
+
+## Page structure
+
+A page result contains metadata and text:
+
+```typescript
+type PageResult = {
+  meta: PageMetadata;  // Location and attribution details
+  text: string;        // Page body content
+}
+```
+
+### Page metadata
+
+The `PageMetadata` type provides context for each page:
+
+```typescript
+type PageMetadata = {
+  page_id: number;        // Unique identifier for the page
+  page: number;           // Logical page number within the book
+  book_name: string;      // Human-readable book title
+  author_name: string;    // Human-readable author name
+  vol: string;            // Volume identifier for multi-volume works
+  headings?: string[];    // Hierarchical context (e.g., ["Chapter 1", "Section 2"])
+}
+```
+
+<Info>
+The `headings` array provides breadcrumb-style navigation, showing where the page sits in the book's structure. It may be omitted when no headings are available.
+</Info>
+
+## Fetching a page
+
+Use `getPage()` to retrieve a specific page from a book:
+
+```typescript
+import { getPage } from 'turath-sdk';
+
+const bookId = 123;
+const pageNumber = 42;
+
+const page = await getPage(bookId, pageNumber);
+
+console.log(page.text);                  // Page content
+console.log(page.meta.book_name);        // Book title
+console.log(page.meta.author_name);      // Author name
+console.log(page.meta.headings);         // ["Chapter 1", "Section 2"]
+```
+
+### Query parameters
+
+The underlying API accepts these parameters:
+
+```typescript
+type PageApiQueryParameters = {
+  book_id: number;  // Identifier of the book containing the page
+  pg: number;       // Page number to retrieve
+  ver: number;      // API version (automatically set to 3)
+}
+```
+
+<Note>
+The SDK automatically handles API versioning and metadata parsing - you only need to provide the book ID and page number.
+</Note>
+
+## Error handling
+
+If a page doesn't exist, `getPage()` throws an error:
+
+```typescript
+try {
+  const page = await getPage(123, 9999);
+} catch (error) {
+  console.error(error.message); // "Book 123, page 9999 not found"
+}
+```
+
+<Warning>
+Always validate that both `meta` and `text` are present. The SDK checks for this automatically and throws if either is missing.
+</Warning>
+
+## Working with page metadata
+
+### Displaying page context
+
+Use metadata to show where a page belongs:
+
+```typescript
+const page = await getPage(123, 42);
+
+const breadcrumb = [
+  page.meta.book_name,
+  page.meta.vol ? `Volume ${page.meta.vol}` : null,
+  ...(page.meta.headings || []),
+  `Page ${page.meta.page}`
+].filter(Boolean).join(' > ');
+
+console.log(breadcrumb);
+// "The Book Title > Volume 1 > Chapter 1 > Section 2 > Page 42"
+```
+
+### Volume information
+
+For multi-volume works, the `vol` field indicates which volume the page belongs to:
+
+```typescript
+if (page.meta.vol) {
+  console.log(`This is from Volume ${page.meta.vol}`);
+}
+```
+
+<Tip>
+Use the `vol` field to implement volume-based filtering or navigation in your application.
+</Tip>
+
+## API response format
+
+The raw API returns metadata as a JSON string:
+
+```typescript
+type PageApiResponse = {
+  meta: string;  // JSON string containing page metadata
+  text: string;  // Page body text
+}
+```
+
+The SDK automatically parses this for you:
+
+```typescript
+// The SDK handles this transformation internally:
+const apiResponse = await fetch('/page?...');
+const { meta, text } = await apiResponse.json();
+
+// Parsed into PageResult:
+return { 
+  meta: JSON.parse(meta) as PageMetadata, 
+  text 
+};
+```
+
+## Example: Page viewer
+
+Here's a complete example of building a page viewer:
+
+```typescript
+import { getPage } from 'turath-sdk';
+
+async function displayPage(bookId: number, pageNum: number) {
+  try {
+    const page = await getPage(bookId, pageNum);
+    
+    return {
+      title: page.meta.book_name,
+      author: page.meta.author_name,
+      volume: page.meta.vol,
+      pageNumber: page.meta.page,
+      context: page.meta.headings?.join(' / '),
+      content: page.text,
+      id: page.meta.page_id
+    };
+  } catch (error) {
+    console.error(`Failed to load page:`, error);
+    return null;
+  }
+}
+
+const pageData = await displayPage(123, 42);
+```
+
+## Pages in search results
+
+Search results include the same `PageMetadata` structure:
+
+```typescript
+import { search } from 'turath-sdk';
+
+const results = await search('الفقه');
+
+results.data.forEach(result => {
+  console.log(`Match on page ${result.meta.page} of ${result.meta.book_name}`);
+  console.log(`Context: ${result.meta.headings?.join(' > ')}`);
+  console.log(`Snippet: ${result.snip}`);
+});
+```
+
+## Related concepts
+
+- [Books](/concepts/books) - Learn about book structure and indexes
+- [Search](/concepts/search) - Search across pages
+- [Authors](/concepts/authors) - Author information referenced in page metadata

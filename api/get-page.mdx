@@ -1,0 +1,99 @@
+---
+title: getPage
+description: Fetches a specific page from a book
+---
+
+Retrieves a single page from a book by book ID and page number, including metadata and text content.
+
+## Function signature
+
+```typescript
+getPage(bookId: number, pageNumber: number): Promise<PageResult>
+```
+
+## Parameters
+
+<ParamField path="bookId" type="number" required>
+  The unique identifier of the book.
+</ParamField>
+
+<ParamField path="pageNumber" type="number" required>
+  The page number to retrieve.
+</ParamField>
+
+## Returns
+
+<ResponseField name="meta" type="PageMetadata">
+  Metadata describing the page.
+
+  <ResponseField name="author_name" type="string">
+    Human-readable name of the author for the page.
+  </ResponseField>
+
+  <ResponseField name="book_name" type="string">
+    Human-readable name of the book containing the page.
+  </ResponseField>
+
+  <ResponseField name="headings" type="string[]" optional>
+    Hierarchical headings that contextualise the page within the book's structure. When no headings are available the array may be omitted.
+  </ResponseField>
+
+  <ResponseField name="page" type="number">
+    The logical page number within the book.
+  </ResponseField>
+
+  <ResponseField name="page_id" type="number">
+    Unique identifier for the page.
+  </ResponseField>
+
+  <ResponseField name="vol" type="string">
+    Volume identifier for multi-volume works.
+  </ResponseField>
+</ResponseField>
+
+<ResponseField name="text" type="string">
+  Page body text.
+</ResponseField>
+
+## Example
+
+```typescript
+import { getPage } from 'turath-sdk';
+
+const page = await getPage(456, 42);
+console.log(page.meta.book_name);
+console.log(page.meta.author_name);
+console.log(`Volume ${page.meta.vol}, Page ${page.meta.page}`);
+
+// Display hierarchical context
+if (page.meta.headings) {
+  console.log('Context:', page.meta.headings.join(' > '));
+}
+
+// Display page text
+console.log(page.text);
+```
+
+## Error handling
+
+Throws an error if the page is not found:
+
+```typescript
+try {
+  const page = await getPage(456, 9999);
+} catch (error) {
+  // Error: Book 456, page 9999 not found
+}
+```
+
+## Implementation details
+
+The function:
+1. Constructs query parameters with the book ID, page number, and API version
+2. Calls the `/page` endpoint
+3. Validates that both metadata and text exist in the response
+4. Throws an error if the page is not found
+5. Parses the metadata JSON string into a structured `PageMetadata` object
+6. Returns the parsed page result
+
+Source: `src/api.ts:86`

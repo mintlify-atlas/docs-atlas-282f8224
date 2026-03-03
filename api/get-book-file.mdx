@@ -1,0 +1,167 @@
+---
+title: getBookFile
+description: Fetches the complete book contents by ID
+---
+
+Retrieves the full book data including all pages, indexes, and metadata from a static JSON file.
+
+## Function signature
+
+```typescript
+getBookFile(id: number): Promise<BookFileApiResponse>
+```
+
+## Parameters
+
+<ParamField path="id" type="number" required>
+  The unique identifier of the book to retrieve.
+</ParamField>
+
+## Returns
+
+<ResponseField name="meta" type="BookMeta">
+  Metadata describing the book.
+
+  <ResponseField name="author_id" type="number">
+    Identifier of the author who wrote the book.
+  </ResponseField>
+
+  <ResponseField name="cat_id" type="number">
+    Category identifier that classifies the book.
+  </ResponseField>
+
+  <ResponseField name="date_built" type="number">
+    Unix timestamp indicating when the data snapshot was generated.
+  </ResponseField>
+
+  <ResponseField name="details" type="string">
+    Free-form description covering edition details and other notes.
+  </ResponseField>
+
+  <ResponseField name="has_pdf" type="boolean">
+    Indicates whether an associated PDF is available.
+  </ResponseField>
+
+  <ResponseField name="id" type="number">
+    Unique identifier for the book.
+  </ResponseField>
+
+  <ResponseField name="name" type="string">
+    Display name of the book.
+  </ResponseField>
+
+  <ResponseField name="size" type="number">
+    Size of the downloadable book asset in bytes.
+  </ResponseField>
+</ResponseField>
+
+<ResponseField name="indexes" type="BookIndexes">
+  Indexes for navigating the book.
+
+  <ResponseField name="headings" type="Heading[]">
+    List of navigational headings within the book. Each heading has a `level`, `page`, and `title`.
+  </ResponseField>
+
+  <ResponseField name="hadiths" type="Record<string, number>">
+    Mapping of hadith identifier to the page number where it appears.
+  </ResponseField>
+
+  <ResponseField name="pdf_base" type="string">
+    Base path or identifier used to locate the PDF assets.
+  </ResponseField>
+
+  <ResponseField name="pdfs" type="Record<string, string>">
+    Mapping of volume identifiers to their PDF filenames.
+  </ResponseField>
+
+  <ResponseField name="volumes" type="string[]">
+    Ordered list of volume names within the work.
+  </ResponseField>
+</ResponseField>
+
+<ResponseField name="indexes_generated" type="GeneratedIndexes">
+  Additional generated index information for cross-references.
+
+  <ResponseField name="hadith_max" type="string">
+    Maximum hadith identifier present in the book.
+  </ResponseField>
+
+  <ResponseField name="hadith_pages" type="Record<string, string>">
+    Mapping of hadith identifiers to their corresponding pages.
+  </ResponseField>
+
+  <ResponseField name="page_headings" type="Record<number, number[]>">
+    Mapping of page numbers to heading indices.
+  </ResponseField>
+
+  <ResponseField name="page_map" type="(null | string)[]">
+    Array mapping logical pages to their print-page references.
+  </ResponseField>
+
+  <ResponseField name="print_pg_to_pg" type="Record<string, number>">
+    Mapping from printed page references to logical page numbers.
+  </ResponseField>
+
+  <ResponseField name="volume_bounds" type="Record<string, [number, number]>">
+    Boundaries for each volume in the form of starting and ending page numbers.
+  </ResponseField>
+</ResponseField>
+
+<ResponseField name="pages" type="BookPage[]">
+  Full set of rendered book pages.
+
+  <ResponseField name="page" type="number" optional>
+    Page number or identifier within the volume.
+  </ResponseField>
+
+  <ResponseField name="text" type="string">
+    Text content of the page.
+  </ResponseField>
+
+  <ResponseField name="vol" type="string" optional>
+    Volume identifier that the page belongs to.
+  </ResponseField>
+</ResponseField>
+
+## Example
+
+```typescript
+import { getBookFile } from 'turath-sdk';
+
+const book = await getBookFile(456);
+console.log(book.meta.name);
+console.log(`Total pages: ${book.pages.length}`);
+
+// Access a specific page
+const firstPage = book.pages[0];
+console.log(firstPage.text);
+
+// Navigate using headings
+book.indexes.headings.forEach(heading => {
+  console.log(`${heading.title} (page ${heading.page})`);
+});
+```
+
+## Error handling
+
+Throws an error if the book file is not found (HTTP 404):
+
+```typescript
+try {
+  const book = await getBookFile(999);
+} catch (error) {
+  // Error: Book 999 not found
+}
+```
+
+Re-throws any other HTTP errors encountered during the request.
+
+## Implementation details
+
+The function:
+1. Fetches the book data from a static file at `/{id}.json`
+2. Catches HTTP 404 errors and converts them to a descriptive error message
+3. Re-throws any other errors unchanged
+4. Returns the complete book file data
+
+Source: `src/api.ts:52`

@@ -1,0 +1,217 @@
+---
+title: Search types
+description: Type definitions for search-related API responses and queries
+---
+
+## SearchApiResponse
+
+API response envelope for search requests.
+
+```typescript
+type SearchApiResponse = {
+  count: number;
+  data: SearchResult[];
+};
+```
+
+<ResponseField name="count" type="number" required>
+  Total number of matches.
+</ResponseField>
+
+<ResponseField name="data" type="SearchResult[]" required>
+  Individual search hits.
+</ResponseField>
+
+## SearchApiQueryParameters
+
+Query parameters accepted by the `/search` endpoint.
+
+```typescript
+type SearchApiQueryParameters = {
+  author?: number;
+  book?: number;
+  cat_id?: number;
+  page?: number;
+  precision?: number;
+  q: string;
+  sort?: string;
+  ver: number;
+};
+```
+
+<ResponseField name="author" type="number">
+  Filter by author identifier.
+</ResponseField>
+
+<ResponseField name="book" type="number">
+  Filter by book identifier.
+</ResponseField>
+
+<ResponseField name="cat_id" type="number">
+  Filter by category identifier.
+</ResponseField>
+
+<ResponseField name="page" type="number">
+  Pagination page to request.
+</ResponseField>
+
+<ResponseField name="precision" type="number">
+  Controls match precision.
+</ResponseField>
+
+<ResponseField name="q" type="string" required>
+  Search term provided by the user.
+</ResponseField>
+
+<ResponseField name="sort" type="string">
+  Sorting strategy for the results.
+</ResponseField>
+
+<ResponseField name="ver" type="number" required>
+  API version to request.
+</ResponseField>
+
+## SearchResult (API)
+
+Raw search hit returned by the `/search` endpoint.
+
+```typescript
+type SearchResult = {
+  author_id: number;
+  book_id: number;
+  cat_id: number;
+  meta: string;
+  snip: string;
+  text: string;
+};
+```
+
+<ResponseField name="author_id" type="number" required>
+  Identifier of the matched author.
+</ResponseField>
+
+<ResponseField name="book_id" type="number" required>
+  Identifier of the matched book.
+</ResponseField>
+
+<ResponseField name="cat_id" type="number" required>
+  Category identifier for the match.
+</ResponseField>
+
+<ResponseField name="meta" type="string" required>
+  JSON string containing metadata for the match.
+</ResponseField>
+
+<ResponseField name="snip" type="string" required>
+  Snippet of the matched content.
+</ResponseField>
+
+<ResponseField name="text" type="string" required>
+  Raw text of the matched content.
+</ResponseField>
+
+## SearchResult (SDK)
+
+Search hit returned from the turath.io API with parsed metadata.
+
+```typescript
+type SearchResult = {
+  meta: PageMetadata;
+} & Omit<ApiSearchResult, 'meta'>;
+```
+
+<ResponseField name="meta" type="PageMetadata" required>
+  Metadata describing where the hit belongs in the corpus.
+</ResponseField>
+
+<ResponseField name="author_id" type="number" required>
+  Identifier of the matched author (inherited from API SearchResult).
+</ResponseField>
+
+<ResponseField name="book_id" type="number" required>
+  Identifier of the matched book (inherited from API SearchResult).
+</ResponseField>
+
+<ResponseField name="cat_id" type="number" required>
+  Category identifier for the match (inherited from API SearchResult).
+</ResponseField>
+
+<ResponseField name="snip" type="string" required>
+  Snippet of the matched content (inherited from API SearchResult).
+</ResponseField>
+
+<ResponseField name="text" type="string" required>
+  Raw text of the matched content (inherited from API SearchResult).
+</ResponseField>
+
+## SearchResults
+
+Envelope containing aggregated data for a search request.
+
+```typescript
+type SearchResults = {
+  count: number;
+  data: SearchResult[];
+};
+```
+
+<ResponseField name="count" type="number" required>
+  Total number of search matches.
+</ResponseField>
+
+<ResponseField name="data" type="SearchResult[]" required>
+  Individual search hits.
+</ResponseField>
+
+## SearchOptions
+
+Optional arguments accepted by the `search` helper when querying turath.io.
+
+```typescript
+type SearchOptions = {
+  author?: number;
+  book?: number;
+  category?: number;
+  page?: number;
+  precision?: number;
+  sortField?: SortField;
+};
+```
+
+<ResponseField name="author" type="number">
+  Filter results by author identifier.
+</ResponseField>
+
+<ResponseField name="book" type="number">
+  Filter results by book identifier.
+</ResponseField>
+
+<ResponseField name="category" type="number">
+  Filter results by category identifier.
+</ResponseField>
+
+<ResponseField name="page" type="number">
+  Specific page of results to fetch when paginating.
+</ResponseField>
+
+<ResponseField name="precision" type="number">
+  Search precision flag supported by the API.
+</ResponseField>
+
+<ResponseField name="sortField" type="SortField">
+  Ordering strategy for the returned results.
+</ResponseField>
+
+## SortField
+
+Fields supported by the public API for ordering search results.
+
+```typescript
+enum SortField {
+  PageId = 'page_id'
+}
+```
+
+<ResponseField name="PageId" type="string">
+  Sort results by page identifier. Value: `'page_id'`
+</ResponseField>

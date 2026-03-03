@@ -1,0 +1,56 @@
+---
+title: getAuthor
+description: Fetches author information by ID
+---
+
+Fetches author biographical information from the Turath API.
+
+## Function signature
+
+```typescript
+getAuthor(id: number): Promise<AuthorApiResponse>
+```
+
+## Parameters
+
+<ParamField path="id" type="number" required>
+  The unique identifier of the author to retrieve.
+</ParamField>
+
+## Returns
+
+<ResponseField name="info" type="string">
+  Biographical information describing the author.
+</ResponseField>
+
+## Example
+
+```typescript
+import { getAuthor } from 'turath-sdk';
+
+const author = await getAuthor(123);
+console.log(author.info);
+```
+
+## Error handling
+
+Throws an error if the author is not found:
+
+```typescript
+try {
+  const author = await getAuthor(999);
+} catch (error) {
+  // Error: Author 999 not found
+}
+```
+
+## Implementation details
+
+The function:
+1. Constructs query parameters with the author ID and API version
+2. Calls the `/author` endpoint
+3. Validates that author info exists in the response
+4. Throws an error if the author is not found
+5. Returns the author information
+
+Source: `src/api.ts:34`

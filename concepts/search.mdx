@@ -1,0 +1,268 @@
+---
+title: Search
+description: Learn how to search for books and content across the Turath corpus using the SDK
+---
+
+The Turath SDK provides powerful search capabilities to find content across books, authors, and categories. Search results include snippets, full text, and metadata for each match.
+
+## Basic search
+
+Use the `search()` function to query the Turath corpus:
+
+```typescript
+import { search } from 'turath-sdk';
+
+const results = await search('الفقه');
+
+console.log(`Found ${results.count} matches`);
+results.data.forEach(result => {
+  console.log(result.snip);  // Highlighted snippet
+});
+```
+
+## Search results structure
+
+Search returns a results envelope containing total count and individual matches:
+
+```typescript
+type SearchResults = {
+  count: number;        // Total number of matches
+  data: SearchResult[]; // Individual search hits
+}
+```
+
+### Search result structure
+
+Each result contains:
+
+```typescript
+type SearchResult = {
+  author_id: number;    // ID of the matched author
+  book_id: number;      // ID of the matched book
+  cat_id: number;       // Category identifier
+  snip: string;         // Highlighted snippet of matched content
+  text: string;         // Full text of the matched content
+  meta: PageMetadata;   // Location and attribution details
+}
+```
+
+<Info>
+The `meta` field contains the same `PageMetadata` structure used in page results, including `book_name`, `author_name`, `page`, `vol`, and `headings`.
+</Info>
+
+## Search options
+
+Filter and customize search results with optional parameters:
+
+```typescript
+type SearchOptions = {
+  author?: number;      // Filter by author ID
+  book?: number;        // Filter by book ID
+  category?: number;    // Filter by category ID
+  page?: number;        // Pagination - specific page of results
+  precision?: number;   // Search precision flag
+  sortField?: SortField; // Ordering strategy
+}
+```
+
+### Filtering by book
+
+```typescript
+import { search } from 'turath-sdk';
+
+// Search only within a specific book
+const results = await search('الصلاة', {
+  book: 123
+});
+```
+
+### Filtering by author
+
+```typescript
+// Search across all works by a specific author
+const results = await search('الفقه', {
+  author: 456
+});
+```
+
+### Filtering by category
+
+```typescript
+// Search within a category
+const results = await search('العقيدة', {
+  category: 10
+});
+```
+
+<Tip>
+Combine filters to narrow your search. For example, search for a term within a specific book by a particular author.
+</Tip>
+
+## Pagination
+
+Handle large result sets with the `page` option:
+
+```typescript
+// Get the first page of results
+const page1 = await search('الحديث', { page: 1 });
+
+// Get the second page
+const page2 = await search('الحديث', { page: 2 });
+
+console.log(`Total results: ${page1.count}`);
+```
+
+<Note>
+The `count` field always reflects the total number of matches, regardless of which page you're viewing.
+</Note>
+
+## Sorting results
+
+Use `sortField` to control result ordering:
+
+```typescript
+import { search, SortField } from 'turath-sdk';
+
+// Sort by page ID
+const results = await search('الفقه', {
+  sortField: SortField.PageId
+});
+```
+
+Available sort fields:
+
+```typescript
+enum SortField {
+  PageId = 'page_id'  // Sort results by page identifier
+}
+```
+
+## Search precision
+
+Control match precision with the `precision` parameter:
+
+```typescript
+const results = await search('الفقه', {
+  precision: 1  // Higher precision for more exact matches
+});
+```
+
+<Warning>
+The exact behavior of the `precision` parameter depends on the API implementation. Test different values to find what works best for your use case.
+</Warning>
+
+## Working with snippets
+
+Search results include two text fields:
+
+- `snip` - Highlighted snippet showing the match context
+- `text` - Full text of the matched content
+
+```typescript
+const results = await search('الفقه');
+
+results.data.forEach(result => {
+  console.log('Snippet:', result.snip);  // Shows match with highlighting
+  console.log('Full text:', result.text); // Complete matched content
+});
+```
+
+<Tip>
+Use `snip` for search result previews and `text` when users click to see the full content.
+</Tip>
+
+## Using result metadata
+
+Display rich context for each match:
+
+```typescript
+const results = await search('الصلاة');
+
+results.data.forEach(result => {
+  const context = [
+    result.meta.book_name,
+    result.meta.author_name,
+    result.meta.vol ? `Vol ${result.meta.vol}` : null,
+    `Page ${result.meta.page}`,
+    result.meta.headings?.join(' > ')
+  ].filter(Boolean).join(' • ');
+  
+  console.log(context);
+  console.log(result.snip);
+  console.log('---');
+});
+```
+
+## Example: Advanced search interface
+
+Here's a complete example combining multiple search features:
+
+```typescript
+import { search, SortField } from 'turath-sdk';
+
+async function advancedSearch({
+  query,
+  authorId,
+  bookId,
+  categoryId,
+  pageNum = 1
+}: {
+  query: string;
+  authorId?: number;
+  bookId?: number;
+  categoryId?: number;
+  pageNum?: number;
+}) {
+  const results = await search(query, {
+    author: authorId,
+    book: bookId,
+    category: categoryId,
+    page: pageNum,
+    sortField: SortField.PageId
+  });
+  
+  return {
+    total: results.count,
+    page: pageNum,
+    matches: results.data.map(result => ({
+      id: result.meta.page_id,
+      book: result.meta.book_name,
+      author: result.meta.author_name,
+      page: result.meta.page,
+      volume: result.meta.vol,
+      context: result.meta.headings,
+      snippet: result.snip,
+      fullText: result.text
+    }))
+  };
+}
+
+// Usage
+const searchResults = await advancedSearch({
+  query: 'الفقه',
+  authorId: 456,
+  pageNum: 1
+});
+```
+
+## API details
+
+The SDK automatically transforms API parameters:
+
+```typescript
+// SearchOptions parameter names are mapped to API parameter names:
+{
+  category: 10,     // → cat_id: 10
+  sortField: 'page_id' // → sort: 'page_id'
+}
+```
+
+<Info>
+The SDK handles all parameter name conversions and metadata parsing automatically. You only need to work with the clean `SearchOptions` interface.
+</Info>
+
+## Related concepts
+
+- [Books](/concepts/books) - Filter searches by book
+- [Authors](/concepts/authors) - Filter searches by author
+- [Pages](/concepts/pages) - Search results include page metadata

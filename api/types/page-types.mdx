@@ -1,0 +1,128 @@
+---
+title: Page types
+description: Type definitions for page-related API responses and queries
+---
+
+## PageApiResponse
+
+Raw response returned by the `/page` endpoint.
+
+```typescript
+type PageApiResponse = {
+  meta: string;
+  text: string;
+};
+```
+
+<ResponseField name="meta" type="string" required>
+  JSON string containing page metadata.
+</ResponseField>
+
+<ResponseField name="text" type="string" required>
+  Page body text.
+</ResponseField>
+
+## PageApiQueryParameters
+
+Query parameters accepted by the `/page` endpoint.
+
+```typescript
+type PageApiQueryParameters = {
+  book_id: number;
+  pg: number;
+  ver: number;
+};
+```
+
+<ResponseField name="book_id" type="number" required>
+  Identifier of the book containing the page.
+</ResponseField>
+
+<ResponseField name="pg" type="number" required>
+  Page number to retrieve.
+</ResponseField>
+
+<ResponseField name="ver" type="number" required>
+  API version to request.
+</ResponseField>
+
+## PageResult
+
+Canonical structure returned to consumers for individual page lookups.
+
+```typescript
+type PageResult = {
+  meta: PageMetadata;
+} & Omit<PageApiResponse, 'meta'>;
+```
+
+<ResponseField name="meta" type="PageMetadata" required>
+  Metadata describing the page.
+</ResponseField>
+
+<ResponseField name="text" type="string" required>
+  Page body text (inherited from PageApiResponse).
+</ResponseField>
+
+## PageMetadata
+
+Metadata describing the location and attribution details for a page result.
+
+```typescript
+type PageMetadata = {
+  author_name: string;
+  book_name: string;
+  headings?: string[];
+  page: number;
+  page_id: number;
+  vol: string;
+};
+```
+
+<ResponseField name="author_name" type="string" required>
+  Human-readable name of the author for the page.
+</ResponseField>
+
+<ResponseField name="book_name" type="string" required>
+  Human-readable name of the book containing the page.
+</ResponseField>
+
+<ResponseField name="headings" type="string[]">
+  Hierarchical headings that contextualise the page within the book's structure. When no headings are available the array may be omitted.
+</ResponseField>
+
+<ResponseField name="page" type="number" required>
+  The logical page number within the book.
+</ResponseField>
+
+<ResponseField name="page_id" type="number" required>
+  Unique identifier for the page.
+</ResponseField>
+
+<ResponseField name="vol" type="string" required>
+  Volume identifier for multi-volume works.
+</ResponseField>
+
+## BookPage
+
+Represents an individual page within the book.
+
+```typescript
+type BookPage = {
+  page?: number;
+  text: string;
+  vol?: string;
+};
+```
+
+<ResponseField name="page" type="number">
+  Page number or identifier within the volume.
+</ResponseField>
+
+<ResponseField name="text" type="string" required>
+  Text content of the page.
+</ResponseField>
+
+<ResponseField name="vol" type="string">
+  Volume identifier that the page belongs to.
+</ResponseField>

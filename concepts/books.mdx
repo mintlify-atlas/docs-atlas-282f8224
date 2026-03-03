@@ -1,0 +1,144 @@
+---
+title: Books
+description: Learn how books work in the Turath SDK, including metadata, indexes, and retrieving book information
+---
+
+Books are the core resource in the Turath SDK. Each book contains metadata, content, and structural indexes that help navigate multi-volume works.
+
+## Book structure
+
+A book in Turath consists of two main components:
+
+- **Metadata** - Core attributes like name, author, category, and version information
+- **Indexes** - Structural data including headings, volumes, and page mappings
+
+### Book metadata
+
+The `BookMeta` type contains essential information about a book:
+
+```typescript
+type BookMeta = {
+  id: number;              // Unique identifier
+  name: string;            // Book title
+  author_id: number;       // Reference to the author
+  cat_id: number;          // Category classification
+  info: string;            // Short description
+  info_long: string;       // Detailed description
+  version: string;         // Version information
+  printed: number;         // Number of printings
+  type: number;            // Book classification type
+  date_built: number;      // Unix timestamp of metadata creation
+  author_page_start: number; // Page where author details begin
+}
+```
+
+### Book indexes
+
+Indexes provide navigation and structure for books:
+
+```typescript
+type BookIndexes = {
+  headings: BookHeading[];              // Hierarchical table of contents
+  volumes: string[];                    // Available volumes
+  volume_bounds: Record<string, [number, number]>; // Start/end pages per volume
+  page_map: string[];                   // Volume and page mapping
+  page_headings: Record<number, number[]>; // Headings that start on each page
+  print_pg_to_pg: Record<string, number>;  // Print page to logical page mapping
+  non_author: any[];                    // Prefaces, introductions, etc.
+}
+```
+
+<Info>
+Headings have a `level` property (e.g., 1 for major sections, 3 for subsections) that indicates their hierarchy in the table of contents.
+</Info>
+
+## Fetching book information
+
+Use `getBookInfo()` to retrieve a book's metadata and indexes:
+
+```typescript
+import { getBookInfo } from 'turath-sdk';
+
+const book = await getBookInfo(123);
+
+console.log(book.meta.name);        // Book title
+console.log(book.indexes.volumes);  // ["1", "2", "3"]
+console.log(book.indexes.headings); // Table of contents
+```
+
+<Note>
+`getBookInfo()` automatically includes indexes in the response by setting the `include` parameter to `Includes.Indexes`.
+</Note>
+
+## Fetching book contents
+
+To retrieve the full content file for a book, use `getBookFile()`:
+
+```typescript
+import { getBookFile } from 'turath-sdk';
+
+const bookFile = await getBookFile(123);
+// Contains the complete book content
+```
+
+<Warning>
+If a book doesn't exist, `getBookFile()` will throw an error with the message: `Book {id} not found`.
+</Warning>
+
+## Working with headings
+
+Headings provide structure and navigation within a book:
+
+```typescript
+type BookHeading = {
+  title: string;  // Heading text
+  page: number;   // Page where heading begins
+  level: number;  // Hierarchy level (1, 2, 3, etc.)
+}
+
+// Example: Find all major sections
+const majorSections = book.indexes.headings.filter(h => h.level === 1);
+
+// Example: Get headings for a specific page
+const pageNum = 42;
+const headingIndexes = book.indexes.page_headings[pageNum] || [];
+const pageHeadings = headingIndexes.map(i => book.indexes.headings[i]);
+```
+
+## Multi-volume books
+
+Many classical texts span multiple volumes. The SDK provides mappings between logical page numbers and volume-specific pages:
+
+```typescript
+// Get volume boundaries
+const vol1Bounds = book.indexes.volume_bounds["1"]; // [1, 450]
+const [startPage, endPage] = vol1Bounds;
+
+// Convert print page to logical page
+const logicalPage = book.indexes.print_pg_to_pg["1:42"]; // Volume 1, page 42
+
+// Get volume and page for a logical page number
+const volumeInfo = book.indexes.page_map[100]; // "1:42"
+```
+
+<Tip>
+Use `volume_bounds` to implement volume-based pagination in your UI, and `print_pg_to_pg` to handle citations that reference printed page numbers.
+</Tip>
+
+## Error handling
+
+Both book functions throw errors when resources aren't found:
+
+```typescript
+try {
+  const book = await getBookInfo(999);
+} catch (error) {
+  console.error(error.message); // "Book 999 not found"
+}
+```
+
+## Related concepts
+
+- [Authors](/concepts/authors) - Learn about author metadata
+- [Pages](/concepts/pages) - Retrieve individual pages from books
+- [Search](/concepts/search) - Search across books and authors

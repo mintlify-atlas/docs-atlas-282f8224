@@ -1,0 +1,163 @@
+---
+title: search
+description: Searches for books or content using a query string
+---
+
+Searches the Turath corpus for books or content matching a query string with optional filtering and sorting.
+
+## Function signature
+
+```typescript
+search(
+  query: string,
+  options?: SearchOptions
+): Promise<SearchResults>
+```
+
+## Parameters
+
+<ParamField path="query" type="string" required>
+  The search query string.
+</ParamField>
+
+<ParamField path="options" type="SearchOptions">
+  Optional search options for filtering and sorting.
+
+  <ParamField path="author" type="number">
+    Filter results by author identifier.
+  </ParamField>
+
+  <ParamField path="book" type="number">
+    Filter results by book identifier.
+  </ParamField>
+
+  <ParamField path="category" type="number">
+    Filter results by category identifier.
+  </ParamField>
+
+  <ParamField path="page" type="number">
+    Specific page of results to fetch when paginating.
+  </ParamField>
+
+  <ParamField path="precision" type="number">
+    Search precision flag supported by the API.
+  </ParamField>
+
+  <ParamField path="sortField" type="SortField">
+    Ordering strategy for the returned results. Use `SortField.PageId` to sort by page identifier.
+  </ParamField>
+</ParamField>
+
+## Returns
+
+<ResponseField name="count" type="number">
+  Total number of search matches.
+</ResponseField>
+
+<ResponseField name="data" type="SearchResult[]">
+  Individual search hits.
+
+  <ResponseField name="author_id" type="number">
+    Identifier of the matched author.
+  </ResponseField>
+
+  <ResponseField name="book_id" type="number">
+    Identifier of the matched book.
+  </ResponseField>
+
+  <ResponseField name="cat_id" type="number">
+    Category identifier for the match.
+  </ResponseField>
+
+  <ResponseField name="meta" type="PageMetadata">
+    Metadata describing where the hit belongs in the corpus.
+
+    - `author_name`: Human-readable name of the author
+    - `book_name`: Human-readable name of the book
+    - `headings`: Hierarchical headings for context (optional)
+    - `page`: The logical page number
+    - `page_id`: Unique identifier for the page
+    - `vol`: Volume identifier
+  </ResponseField>
+
+  <ResponseField name="snip" type="string">
+    Snippet of the matched content with highlights.
+  </ResponseField>
+
+  <ResponseField name="text" type="string">
+    Raw text of the matched content.
+  </ResponseField>
+</ResponseField>
+
+## Examples
+
+### Basic search
+
+```typescript
+import { search } from 'turath-sdk';
+
+const results = await search('الصلاة');
+console.log(`Found ${results.count} results`);
+
+results.data.forEach(result => {
+  console.log(`${result.meta.book_name} - ${result.meta.author_name}`);
+  console.log(result.snip);
+});
+```
+
+### Search with filters
+
+```typescript
+import { search } from 'turath-sdk';
+
+// Search within a specific book
+const results = await search('الصلاة', {
+  book: 123,
+  page: 1
+});
+
+// Search by author
+const authorResults = await search('الحديث', {
+  author: 456
+});
+
+// Search by category
+const categoryResults = await search('الفقه', {
+  category: 789
+});
+```
+
+### Search with sorting
+
+```typescript
+import { search, SortField } from 'turath-sdk';
+
+const results = await search('الزكاة', {
+  sortField: SortField.PageId
+});
+```
+
+### Paginated search
+
+```typescript
+import { search } from 'turath-sdk';
+
+// Get first page
+const page1 = await search('الصيام', { page: 1 });
+console.log(`Total results: ${page1.count}`);
+
+// Get second page
+const page2 = await search('الصيام', { page: 2 });
+```
+
+## Implementation details
+
+The function:
+1. Destructures `category` and `sortField` from options and transforms them to API parameter names
+2. Constructs query parameters with the search query and API version
+3. Maps `category` to `cat_id` and `sortField` to `sort` for the API
+4. Calls the `/search` endpoint
+5. Parses the metadata JSON string in each search result into a structured `PageMetadata` object
+6. Returns the search results with parsed metadata
+
+Source: `src/api.ts:104`

@@ -1,0 +1,496 @@
+---
+title: TypeScript usage
+description: Get the most out of TypeScript with the Turath SDK
+---
+
+The Turath SDK is written in TypeScript and provides comprehensive type definitions for all functions and data structures. This guide shows you how to leverage TypeScript for type-safe development.
+
+## Type exports
+
+The SDK exports all types you need for type-safe development:
+
+```typescript
+import {
+  // Functions
+  search,
+  getAuthor,
+  getBookFile,
+  getBookInfo,
+  getPage,
+  
+  // Response types
+  type SearchResults,
+  type SearchResult,
+  type PageResult,
+  type PageMetadata,
+  type AuthorApiResponse,
+  type BookApiResponse,
+  type BookFileApiResponse,
+  
+  // Request types
+  type SearchOptions,
+  
+  // Enums
+  SortField
+} from '@turath/sdk';
+```
+
+## Working with search results
+
+### SearchResults type
+
+The `search` function returns a `SearchResults` object:
+
+```typescript
+import { search, type SearchResults } from '@turath/sdk';
+
+const results: SearchResults = await search('فقه');
+
+// TypeScript knows the exact shape
+const totalMatches: number = results.count;
+const matches: SearchResult[] = results.data;
+```
+
+### SearchResult type
+
+Each search result has typed fields:
+
+```typescript
+import { type SearchResult } from '@turath/sdk';
+
+const processResult = (result: SearchResult) => {
+  // All fields are typed
+  const authorId: number = result.author_id;
+  const bookId: number = result.book_id;
+  const categoryId: number = result.cat_id;
+  const snippet: string = result.snip;
+  const text: string = result.text;
+  const metadata: PageMetadata = result.meta;
+  
+  // Metadata is fully typed
+  const authorName: string = metadata.author_name;
+  const bookName: string = metadata.book_name;
+  const pageNumber: number = metadata.page;
+  const pageId: number = metadata.page_id;
+  const volume: string = metadata.vol;
+  const headings?: string[] = metadata.headings;
+};
+```
+
+<Info>
+The `meta` field is automatically parsed from JSON and typed as `PageMetadata`.
+</Info>
+
+### SearchOptions type
+
+Use `SearchOptions` for type-safe search configuration:
+
+```typescript
+import { search, type SearchOptions, SortField } from '@turath/sdk';
+
+const options: SearchOptions = {
+  page: 1,
+  category: 12,
+  author: 463,
+  book: 1234,
+  precision: 1,
+  sortField: SortField.PageId
+};
+
+const results = await search('عقيدة', options);
+```
+
+TypeScript will catch invalid option values:
+
+```typescript
+// ❌ TypeScript error: Type 'string' is not assignable to type 'number'
+const badOptions: SearchOptions = {
+  page: '1'  // Should be number
+};
+
+// ❌ TypeScript error: 'invalidField' is not a valid SortField
+const invalidSort: SearchOptions = {
+  sortField: 'invalidField'
+};
+```
+
+## Working with pages
+
+### PageResult type
+
+The `getPage` function returns a `PageResult`:
+
+```typescript
+import { getPage, type PageResult, type PageMetadata } from '@turath/sdk';
+
+const page: PageResult = await getPage(123, 45);
+
+const metadata: PageMetadata = page.meta;
+const text: string = page.text;
+
+console.log(`${metadata.author_name} - ${metadata.book_name}`);
+console.log(`Page ${metadata.page}, Volume ${metadata.vol}`);
+console.log(text);
+```
+
+### PageMetadata type
+
+Use `PageMetadata` when working with page metadata:
+
+```typescript
+import { type PageMetadata } from '@turath/sdk';
+
+const formatPageReference = (meta: PageMetadata): string => {
+  const heading = meta.headings?.join(' > ') || 'No heading';
+  return `${meta.author_name}, ${meta.book_name}, vol. ${meta.vol}, p. ${meta.page} (${heading})`;
+};
+```
+
+<Note>
+The `headings` field is optional and may be undefined for pages without hierarchical context.
+</Note>
+
+## Working with authors
+
+### AuthorApiResponse type
+
+```typescript
+import { getAuthor, type AuthorApiResponse } from '@turath/sdk';
+
+const author: AuthorApiResponse = await getAuthor(463);
+
+// TypeScript knows the structure
+if (author.info) {
+  // Access author info properties
+  console.log(author.info);
+}
+```
+
+## Working with books
+
+### BookApiResponse type
+
+```typescript
+import { getBookInfo, type BookApiResponse } from '@turath/sdk';
+
+const book: BookApiResponse = await getBookInfo(1234);
+
+// TypeScript provides autocomplete for book properties
+console.log(book);
+```
+
+### BookFileApiResponse type
+
+```typescript
+import { getBookFile, type BookFileApiResponse } from '@turath/sdk';
+
+const bookFile: BookFileApiResponse = await getBookFile(1234);
+
+// Access book file contents with full type safety
+console.log(bookFile);
+```
+
+## Enums and constants
+
+### SortField enum
+
+Use the `SortField` enum for type-safe sorting:
+
+```typescript
+import { search, SortField } from '@turath/sdk';
+
+// ✅ Type-safe sort field
+const results = await search('query', {
+  sortField: SortField.PageId
+});
+
+// ❌ TypeScript error if you try an invalid value
+const invalid = await search('query', {
+  sortField: 'invalid_field'  // Error!
+});
+```
+
+The available sort fields:
+
+```typescript
+enum SortField {
+  /** Sort results by page identifier. */
+  PageId = 'page_id'
+}
+```
+
+## Generic helper functions
+
+Create type-safe helper functions with generics:
+
+```typescript
+import { type SearchResults, type PageResult } from '@turath/sdk';
+
+// Generic result wrapper
+type Result<T> = 
+  | { success: true; data: T; error: null }
+  | { success: false; data: null; error: string };
+
+// Type-safe wrapper for any async SDK function
+const wrapSdkCall = async <T>(
+  fn: () => Promise<T>
+): Promise<Result<T>> => {
+  try {
+    const data = await fn();
+    return { success: true, data, error: null };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
+  }
+};
+
+// Usage with automatic type inference
+const searchResult = await wrapSdkCall(() => search('query'));
+if (searchResult.success) {
+  // TypeScript knows searchResult.data is SearchResults
+  console.log(searchResult.data.count);
+}
+
+const pageResult = await wrapSdkCall(() => getPage(123, 1));
+if (pageResult.success) {
+  // TypeScript knows pageResult.data is PageResult
+  console.log(pageResult.data.text);
+}
+```
+
+## Type guards
+
+Create type guards for runtime type checking:
+
+```typescript
+import { type PageMetadata } from '@turath/sdk';
+
+// Check if metadata has headings
+const hasHeadings = (meta: PageMetadata): meta is PageMetadata & { headings: string[] } => {
+  return meta.headings !== undefined && meta.headings.length > 0;
+};
+
+// Usage
+const page = await getPage(123, 45);
+
+if (hasHeadings(page.meta)) {
+  // TypeScript knows headings is defined here
+  console.log(page.meta.headings.join(' > '));
+} else {
+  console.log('No headings available');
+}
+```
+
+## Extending SDK types
+
+Extend SDK types for your application:
+
+```typescript
+import { type SearchResult, type PageMetadata } from '@turath/sdk';
+
+// Add custom fields to search results
+type EnhancedSearchResult = SearchResult & {
+  highlighted: string;
+  relevanceScore: number;
+  isFavorite: boolean;
+};
+
+const enhanceResult = (result: SearchResult): EnhancedSearchResult => {
+  return {
+    ...result,
+    highlighted: highlightText(result.snip),
+    relevanceScore: calculateRelevance(result),
+    isFavorite: checkIfFavorite(result.book_id)
+  };
+};
+
+// Add application-specific metadata
+type AppPageMetadata = PageMetadata & {
+  lastViewed?: Date;
+  bookmarked: boolean;
+  notes: string[];
+};
+```
+
+## Strict null checks
+
+The SDK is designed to work with TypeScript's strict null checks:
+
+```typescript
+{
+  "compilerOptions": {
+    "strict": true,
+    "strictNullChecks": true
+  }
+}
+```
+
+Handle optional fields safely:
+
+```typescript
+import { type PageMetadata } from '@turath/sdk';
+
+const displayHeadings = (meta: PageMetadata) => {
+  // ✅ Safe: Check for undefined
+  if (meta.headings) {
+    return meta.headings.join(' > ');
+  }
+  return 'No headings';
+  
+  // ✅ Safe: Use optional chaining
+  return meta.headings?.join(' > ') ?? 'No headings';
+  
+  // ❌ Unsafe: TypeScript error with strictNullChecks
+  // return meta.headings.join(' > ');
+};
+```
+
+## Utility types
+
+Combine SDK types with TypeScript utility types:
+
+```typescript
+import { type SearchOptions, type SearchResult } from '@turath/sdk';
+
+// Make all search options required
+type RequiredSearchOptions = Required<SearchOptions>;
+
+// Pick specific fields from search results
+type SearchResultSummary = Pick<SearchResult, 'book_id' | 'snip' | 'meta'>;
+
+// Omit fields you don't need
+type SearchResultWithoutText = Omit<SearchResult, 'text'>;
+
+// Make fields readonly
+type ReadonlySearchResult = Readonly<SearchResult>;
+
+// Partial options for updates
+type PartialSearchOptions = Partial<SearchOptions>;
+```
+
+## Type-safe pagination
+
+Create a type-safe pagination helper:
+
+```typescript
+import { search, type SearchOptions, type SearchResults } from '@turath/sdk';
+
+class TypeSafePaginator {
+  constructor(
+    private query: string,
+    private baseOptions: Omit<SearchOptions, 'page'> = {}
+  ) {}
+
+  async getPage(page: number): Promise<SearchResults> {
+    const options: SearchOptions = {
+      ...this.baseOptions,
+      page
+    };
+    return search(this.query, options);
+  }
+
+  async *pages(): AsyncGenerator<SearchResults, void, undefined> {
+    let page = 1;
+    let results: SearchResults;
+    
+    do {
+      results = await this.getPage(page);
+      yield results;
+      page++;
+    } while (results.data.length > 0);
+  }
+}
+
+// Usage with full type safety
+const paginator = new TypeSafePaginator('query', { category: 12 });
+
+for await (const results of paginator.pages()) {
+  // TypeScript knows results is SearchResults
+  console.log(`Page has ${results.data.length} results`);
+}
+```
+
+## Best practices
+
+<Steps>
+
+<Step title="Always import types explicitly">
+  Use `type` imports for better tree-shaking and clarity:
+
+  ```typescript
+  // ✅ Good: Explicit type import
+  import { search, type SearchResults } from '@turath/sdk';
+
+  // ❌ Avoid: Mixed imports
+  import { search, SearchResults } from '@turath/sdk';
+  ```
+</Step>
+
+<Step title="Use const assertions for literal types">
+  ```typescript
+  const searchConfig = {
+    category: 12,
+    precision: 1
+  } as const;
+
+  // TypeScript infers literal types
+  type Config = typeof searchConfig;
+  // { readonly category: 12; readonly precision: 1; }
+  ```
+</Step>
+
+<Step title="Leverage type inference">
+  Let TypeScript infer types when possible:
+
+  ```typescript
+  // ✅ Good: Type is inferred
+  const results = await search('query');
+
+  // ❌ Unnecessary: Type annotation is redundant
+  const results: SearchResults = await search('query');
+  ```
+</Step>
+
+<Step title="Create domain-specific types">
+  Wrap SDK types in domain models:
+
+  ```typescript
+  import { type SearchResult } from '@turath/sdk';
+
+  class Book {
+    constructor(private result: SearchResult) {}
+
+    get id(): number {
+      return this.result.book_id;
+    }
+
+    get title(): string {
+      return this.result.meta.book_name;
+    }
+
+    get author(): string {
+      return this.result.meta.author_name;
+    }
+  }
+  ```
+</Step>
+
+</Steps>
+
+<Tip>
+Enable `strict` mode in your `tsconfig.json` to catch potential issues at compile time.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Error handling" icon="triangle-exclamation" href="/guides/error-handling">
+    Type-safe error handling patterns
+  </Card>
+  <Card title="Pagination" icon="arrow-right" href="/guides/pagination">
+    Implement type-safe pagination
+  </Card>
+</CardGroup>

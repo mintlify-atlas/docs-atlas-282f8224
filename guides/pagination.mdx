@@ -1,0 +1,478 @@
+---
+title: Pagination
+description: How to paginate through search results in the Turath SDK
+---
+
+The Turath SDK's search function returns paginated results. This guide shows you how to implement pagination patterns for browsing large result sets.
+
+## Understanding search pagination
+
+The `search` function returns a `SearchResults` object with two properties:
+
+- `count` - Total number of matches across all pages
+- `data` - Array of search results for the current page
+
+```typescript
+import { search } from '@turath/sdk';
+
+const results = await search('فقه');
+
+console.log(results.count); // e.g., 1523 total matches
+console.log(results.data.length); // e.g., 20 results on this page
+```
+
+<Info>
+The API returns a default page size determined by the server. You cannot customize the number of results per page.
+</Info>
+
+## Basic pagination
+
+Use the `page` option to request specific pages of results:
+
+```typescript
+import { search } from '@turath/sdk';
+
+// First page (default)
+const page1 = await search('Islamic law');
+
+// Second page
+const page2 = await search('Islamic law', { page: 2 });
+
+// Third page
+const page3 = await search('Islamic law', { page: 3 });
+```
+
+<Note>
+Page numbering starts at 1. If you don't specify a page, the API returns page 1.
+</Note>
+
+## Pagination patterns
+
+<Tabs>
+  <Tab title="Load more pattern">
+    Implement a "Load More" button that appends results:
+
+    ```typescript
+    import { search, SearchResult } from '@turath/sdk';
+
+    let currentPage = 1;
+    let allResults: SearchResult[] = [];
+    let totalCount = 0;
+
+    const loadMore = async (query: string) => {
+      const results = await search(query, { page: currentPage });
+      
+      allResults = [...allResults, ...results.data];
+      totalCount = results.count;
+      currentPage++;
+      
+      const hasMore = allResults.length < totalCount;
+      return { results: allResults, hasMore };
+    };
+
+    // Usage
+    const { results, hasMore } = await loadMore('حديث');
+    console.log(`Loaded ${results.length} of ${totalCount} results`);
+    if (hasMore) {
+      console.log('Click "Load More" to continue');
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Page navigation">
+    Implement previous/next page navigation:
+
+    ```typescript
+    import { search } from '@turath/sdk';
+
+    class SearchPaginator {
+      private query: string;
+      private currentPage: number = 1;
+      private totalCount: number = 0;
+      private pageSize: number = 0;
+
+      constructor(query: string) {
+        this.query = query;
+      }
+
+      async fetchPage(page: number) {
+        const results = await search(this.query, { page });
+        this.currentPage = page;
+        this.totalCount = results.count;
+        this.pageSize = results.data.length;
+        return results;
+      }
+
+      async next() {
+        if (!this.hasNext()) return null;
+        return this.fetchPage(this.currentPage + 1);
+      }
+
+      async previous() {
+        if (!this.hasPrevious()) return null;
+        return this.fetchPage(this.currentPage - 1);
+      }
+
+      hasNext(): boolean {
+        return this.currentPage * this.pageSize < this.totalCount;
+      }
+
+      hasPrevious(): boolean {
+        return this.currentPage > 1;
+      }
+
+      getTotalPages(): number {
+        return Math.ceil(this.totalCount / this.pageSize);
+      }
+    }
+
+    // Usage
+    const paginator = new SearchPaginator('تفسير');
+    
+    const page1 = await paginator.fetchPage(1);
+    console.log(`Page 1 of ${paginator.getTotalPages()}`);
+    
+    if (paginator.hasNext()) {
+      const page2 = await paginator.next();
+      console.log(`Showing page ${page2.data.length} results`);
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Infinite scroll">
+    Implement infinite scrolling with automatic loading:
+
+    ```typescript
+    import { search, SearchResult } from '@turath/sdk';
+
+    class InfiniteSearchLoader {
+      private query: string;
+      private currentPage = 0;
+      private results: SearchResult[] = [];
+      private totalCount = 0;
+      private isLoading = false;
+
+      constructor(query: string) {
+        this.query = query;
+      }
+
+      async loadNext(): Promise<{
+        data: SearchResult[];
+        hasMore: boolean;
+        total: number;
+      }> {
+        if (this.isLoading) {
+          return {
+            data: this.results,
+            hasMore: this.hasMore(),
+            total: this.totalCount
+          };
+        }
+
+        this.isLoading = true;
+        try {
+          this.currentPage++;
+          const response = await search(this.query, { 
+            page: this.currentPage 
+          });
+          
+          this.results.push(...response.data);
+          this.totalCount = response.count;
+          
+          return {
+            data: this.results,
+            hasMore: this.hasMore(),
+            total: this.totalCount
+          };
+        } finally {
+          this.isLoading = false;
+        }
+      }
+
+      hasMore(): boolean {
+        return this.results.length < this.totalCount;
+      }
+
+      reset() {
+        this.currentPage = 0;
+        this.results = [];
+        this.totalCount = 0;
+      }
+    }
+
+    // Usage with scroll event
+    const loader = new InfiniteSearchLoader('سيرة');
+
+    const handleScroll = async () => {
+      const scrolledToBottom = 
+        window.innerHeight + window.scrollY >= document.body.offsetHeight - 100;
+      
+      if (scrolledToBottom && loader.hasMore()) {
+        const { data, hasMore, total } = await loader.loadNext();
+        console.log(`Loaded ${data.length} of ${total} results`);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    ```
+  </Tab>
+</Tabs>
+
+## Combining pagination with filters
+
+You can combine pagination with search filters like category, author, or book:
+
+```typescript
+import { search } from '@turath/sdk';
+
+const searchWithFilters = async (query: string, page: number) => {
+  return await search(query, {
+    page,
+    category: 12,  // Filter by category
+    author: 463,   // Filter by author
+    book: 1234     // Filter by book
+  });
+};
+
+// Paginate through filtered results
+const page1 = await searchWithFilters('عقيدة', 1);
+const page2 = await searchWithFilters('عقيدة', 2);
+```
+
+<Warning>
+When changing filters, always reset to page 1. Filter changes may affect the total count and available pages.
+</Warning>
+
+## Calculating pagination metadata
+
+Extract useful pagination information from search results:
+
+```typescript
+import { search } from '@turath/sdk';
+
+const getPaginationInfo = async (query: string, currentPage: number = 1) => {
+  const results = await search(query, { page: currentPage });
+  
+  const pageSize = results.data.length;
+  const totalPages = Math.ceil(results.count / pageSize);
+  const startIndex = (currentPage - 1) * pageSize + 1;
+  const endIndex = Math.min(startIndex + pageSize - 1, results.count);
+  
+  return {
+    currentPage,
+    totalPages,
+    pageSize,
+    totalResults: results.count,
+    startIndex,
+    endIndex,
+    hasNextPage: currentPage < totalPages,
+    hasPreviousPage: currentPage > 1,
+    results: results.data
+  };
+};
+
+// Usage
+const info = await getPaginationInfo('صحيح', 3);
+console.log(`Showing results ${info.startIndex}-${info.endIndex} of ${info.totalResults}`);
+console.log(`Page ${info.currentPage} of ${info.totalPages}`);
+```
+
+## Caching paginated results
+
+Implement a cache to avoid refetching previously loaded pages:
+
+```typescript
+import { search, SearchResults } from '@turath/sdk';
+
+class CachedSearchPaginator {
+  private cache = new Map<string, SearchResults>();
+  private query: string;
+
+  constructor(query: string) {
+    this.query = query;
+  }
+
+  private getCacheKey(page: number): string {
+    return `${this.query}:${page}`;
+  }
+
+  async getPage(page: number): Promise<SearchResults> {
+    const cacheKey = this.getCacheKey(page);
+    
+    if (this.cache.has(cacheKey)) {
+      console.log(`Cache hit for page ${page}`);
+      return this.cache.get(cacheKey)!;
+    }
+
+    console.log(`Fetching page ${page}`);
+    const results = await search(this.query, { page });
+    this.cache.set(cacheKey, results);
+    
+    return results;
+  }
+
+  clearCache() {
+    this.cache.clear();
+  }
+
+  getCacheSize(): number {
+    return this.cache.size;
+  }
+}
+
+// Usage
+const paginator = new CachedSearchPaginator('مذاهب');
+
+const page1 = await paginator.getPage(1); // Fetches from API
+const page1Again = await paginator.getPage(1); // Returns from cache
+const page2 = await paginator.getPage(2); // Fetches from API
+
+console.log(`Cached ${paginator.getCacheSize()} pages`);
+```
+
+<Tip>
+Clear the cache when the search query changes to avoid showing stale results.
+</Tip>
+
+## Sorting paginated results
+
+Use the `sortField` option to control result ordering across pages:
+
+```typescript
+import { search, SortField } from '@turath/sdk';
+
+// Sort by page ID
+const sortedResults = await search('أحكام', {
+  page: 1,
+  sortField: SortField.PageId
+});
+
+// All subsequent pages will maintain the same sort order
+const page2 = await search('أحكام', {
+  page: 2,
+  sortField: SortField.PageId
+});
+```
+
+<Note>
+Currently, `SortField.PageId` is the only supported sort option. Always use the same sort field when paginating through results.
+</Note>
+
+## Error handling with pagination
+
+Handle errors gracefully when fetching paginated data:
+
+```typescript
+import { search } from '@turath/sdk';
+
+const safePaginate = async (
+  query: string, 
+  page: number
+): Promise<SearchResults | null> => {
+  try {
+    return await search(query, { page });
+  } catch (error) {
+    console.error(`Failed to fetch page ${page}:`, error);
+    return null;
+  }
+};
+
+// Usage with fallback
+const results = await safePaginate('مسائل', 5);
+if (!results) {
+  console.log('Failed to load page, showing cached results');
+}
+```
+
+## Performance tips
+
+<Steps>
+
+<Step title="Prefetch the next page">
+  Improve perceived performance by loading the next page in the background:
+
+  ```typescript
+  const currentPage = await search('علوم', { page: 1 });
+  
+  // Prefetch next page (don't await)
+  const nextPagePromise = search('علوم', { page: 2 });
+  
+  // Display current page results
+  renderResults(currentPage.data);
+  
+  // When user clicks next, the page is already loaded
+  const nextPage = await nextPagePromise;
+  ```
+</Step>
+
+<Step title="Debounce search input">
+  Avoid excessive API calls when the user is typing:
+
+  ```typescript
+  const debounce = <T extends (...args: any[]) => any>(
+    fn: T,
+    delay: number
+  ) => {
+    let timeoutId: ReturnType<typeof setTimeout>;
+    return (...args: Parameters<T>) => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => fn(...args), delay);
+    };
+  };
+
+  const debouncedSearch = debounce(
+    async (query: string) => {
+      const results = await search(query, { page: 1 });
+      renderResults(results.data);
+    },
+    300
+  );
+
+  // User types - only searches after 300ms of inactivity
+  inputElement.addEventListener('input', (e) => {
+    debouncedSearch(e.target.value);
+  });
+  ```
+</Step>
+
+<Step title="Implement request cancellation">
+  Cancel pending requests when the user navigates away:
+
+  ```typescript
+  let currentController: AbortController | null = null;
+
+  const searchWithCancellation = async (
+    query: string, 
+    page: number
+  ) => {
+    // Cancel previous request
+    currentController?.abort();
+    
+    currentController = new AbortController();
+    
+    try {
+      const results = await search(query, { page });
+      return results;
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        console.log('Request cancelled');
+        return null;
+      }
+      throw error;
+    }
+  };
+  ```
+</Step>
+
+</Steps>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Error handling" icon="triangle-exclamation" href="/guides/error-handling">
+    Learn how to handle errors in the SDK
+  </Card>
+  <Card title="Search API" icon="magnifying-glass" href="/api-reference/search">
+    View complete search API documentation
+  </Card>
+</CardGroup>
