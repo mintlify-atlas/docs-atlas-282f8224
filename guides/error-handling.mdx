@@ -35,7 +35,7 @@ When a requested resource doesn't exist, the SDK throws a standard `Error` with 
 All SDK methods are async and can throw errors, so always wrap them in try-catch:
 
 ```typescript
-import { getAuthor } from '@turath/sdk';
+import { getAuthor } from 'turath-sdk';
 
 try {
   const author = await getAuthor(123);
@@ -52,7 +52,7 @@ try {
 Use a type guard to handle HTTP errors specifically:
 
 ```typescript
-import { getBookFile } from '@turath/sdk';
+import { getBookFile } from 'turath-sdk';
 
 const isHttpError = (error: unknown): error is { 
   status: number; 
@@ -91,7 +91,7 @@ try {
 Check the error message to identify not found errors:
 
 ```typescript
-import { getPage } from '@turath/sdk';
+import { getPage } from 'turath-sdk';
 
 try {
   const page = await getPage(123, 45);
@@ -116,7 +116,7 @@ try {
 The most common error occurs when requesting a resource that doesn't exist:
 
 ```typescript
-import { getBookFile } from '@turath/sdk';
+import { getBookFile } from 'turath-sdk';
 
 try {
   const book = await getBookFile(99999);
@@ -135,7 +135,7 @@ The `getBookFile` function specifically catches 404 HTTP errors and converts the
 Network issues will throw HTTP errors with the underlying status code:
 
 ```typescript
-import { search } from '@turath/sdk';
+import { search } from 'turath-sdk';
 
 try {
   const results = await search('query');
@@ -152,7 +152,7 @@ try {
 If the API returns an error due to invalid parameters:
 
 ```typescript
-import { getPage } from '@turath/sdk';
+import { getPage } from 'turath-sdk';
 
 try {
   const page = await getPage(123, -1);
@@ -240,7 +240,7 @@ const results = await retry(() => search('Islamic jurisprudence'));
 ### Graceful degradation
 
 ```typescript
-import { getBookInfo, getBookFile } from '@turath/sdk';
+import { getBookInfo, getBookFile } from 'turath-sdk';
 
 const loadBook = async (id: number) => {
   try {
@@ -270,8 +270,8 @@ Don't catch and ignore errors silently. Always log errors or provide user feedba
 When using TypeScript, leverage type guards for safer error handling:
 
 ```typescript
-import { getAuthor } from '@turath/sdk';
-import type { AuthorApiResponse } from '@turath/sdk';
+import { getAuthor } from 'turath-sdk';
+import type { AuthorApiResponse } from 'turath-sdk';
 
 const fetchAuthorSafely = async (
   id: number

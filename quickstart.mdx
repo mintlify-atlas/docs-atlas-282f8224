@@ -77,7 +77,7 @@ async function exploreTurath() {
   try {
     // 1. Get information about a book
     const bookInfo = await getBookInfo(147927);
-    console.log('Book title:', bookInfo.title);
+    console.log('Book title:', bookInfo.meta.name);
     
     // 2. Fetch a specific page
     const page = await getPage(147927, 5);
